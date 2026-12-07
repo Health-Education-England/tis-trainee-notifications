@@ -49,7 +49,6 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.thymeleaf.context.Context;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException;
 import uk.nhs.tis.trainee.notifications.dto.StoredFile;
 import uk.nhs.tis.trainee.notifications.dto.UserDetails;
 import uk.nhs.tis.trainee.notifications.model.History;
@@ -340,9 +339,9 @@ public class EmailService {
    *
    * @param email The trainee email to get the account for.
    * @return The found account.
-   * @throws UserNotFoundException if the user account could not be found.
+   * @throws IllegalArgumentException if the user account could not be found.
    */
-  public UserDetails getRecipientAccountByEmail(String email) throws UserNotFoundException {
+  public UserDetails getRecipientAccountByEmail(String email) throws IllegalArgumentException {
     return userAccountService.getUserDetailsByEmail(email);
   }
 

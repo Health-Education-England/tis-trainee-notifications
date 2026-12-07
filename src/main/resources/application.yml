@@ -4,11 +4,6 @@ server:
     context-path: /notifications
 
 application:
-  cache:
-    key-prefix: Notifications
-    time-to-live: PT24H
-  cognito:
-    user-pool-id: ${COGNITO_USER_POOL_ID}
   domain: ${APP_DOMAIN:}
   email:
     sender: ${EMAIL_SENDER}

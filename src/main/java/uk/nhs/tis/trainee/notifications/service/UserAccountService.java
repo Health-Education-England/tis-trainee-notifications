@@ -21,51 +21,27 @@
 
 package uk.nhs.tis.trainee.notifications.service;
 
-import java.time.Duration;
-import java.time.Instant;
-import java.util.HashSet;
-import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.cache.Cache;
-import org.springframework.cache.CacheManager;
-import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
-import org.springframework.util.StopWatch;
-import software.amazon.awssdk.services.cognitoidentityprovider.CognitoIdentityProviderClient;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.ListUsersRequest;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.ListUsersResponse;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.UserType;
-import software.amazon.awssdk.services.cognitoidentityprovider.paginators.ListUsersIterable;
 import uk.nhs.tis.trainee.notifications.dto.UserDetails;
+import uk.nhs.tis.trainee.notifications.model.UserAccount;
+import uk.nhs.tis.trainee.notifications.repository.UserAccountRepository;
 
 /**
- * A service providing user account data.
+ * A service providing user account data from the database. A trainee without a stored account is
+ * considered not registered.
  */
 @Slf4j
 @Service
 public class UserAccountService {
 
-  private static final String USER_ID_CACHE = "UserId";
+  private final UserAccountRepository repository;
 
-  private static final String ATTRIBUTE_EMAIL = "email";
-  private static final String ATTRIBUTE_FAMILY_NAME = "family_name";
-  private static final String ATTRIBUTE_GIVEN_NAME = "given_name";
-
-  private final CognitoIdentityProviderClient cognitoClient;
-  private final String userPoolId;
-  private final Cache cache;
-  private Instant lastUserCaching = null;
-
-  UserAccountService(CognitoIdentityProviderClient cognitoClient,
-      @Value("${application.cognito.user-pool-id}") String userPoolId, CacheManager cacheManager) {
-    this.cognitoClient = cognitoClient;
-    this.userPoolId = userPoolId;
-    cache = cacheManager.getCache(USER_ID_CACHE);
+  UserAccountService(UserAccountRepository repository) {
+    this.repository = repository;
   }
 
   /**
@@ -74,68 +50,25 @@ public class UserAccountService {
    * @param personId The person ID to get the user IDs for.
    * @return The found user IDs, or empty if not found.
    */
-  @Cacheable(cacheNames = USER_ID_CACHE, unless = "#result.isEmpty()")
   public Set<String> getUserAccountIds(String personId) {
-    log.info("User account not found in the cache.");
-
-    // Skip caching if we already cached in the last fifteen minutes.
-    if (lastUserCaching == null || lastUserCaching.plus(Duration.ofMinutes(15))
-        .isBefore(Instant.now())) {
-      cacheAllUserAccountIds();
-      lastUserCaching = Instant.now();
-    }
-
-    Set<String> userAccountIds = cache.get(personId, Set.class);
-    return userAccountIds != null ? userAccountIds : Set.of();
+    return repository.findAllByTraineeId(personId).stream()
+        .map(UserAccount::sub)
+        .filter(Objects::nonNull)
+        .collect(Collectors.toSet());
   }
 
   /**
-   * Retrieve and cache a mapping of all person IDs to user IDs.
-   */
-  private void cacheAllUserAccountIds() {
-    log.info("Caching all user account ids from Cognito.");
-    StopWatch cacheTimer = new StopWatch();
-    cacheTimer.start();
-
-    ListUsersRequest request = ListUsersRequest.builder()
-        .userPoolId(userPoolId)
-        .build();
-    ListUsersIterable responses = cognitoClient.listUsersPaginator(request);
-    responses.users().stream()
-        .map(UserType::attributes)
-        .map(attributes -> attributes.stream()
-            .collect(Collectors.toMap(AttributeType::name, AttributeType::value)))
-        .forEach(attr -> {
-          String tisId = attr.get("custom:tisId");
-          Set<String> ids = cache.get(tisId, Set.class);
-
-          if (ids == null) {
-            ids = new HashSet<>();
-          }
-
-          ids.add(attr.get("sub"));
-          cache.put(tisId, ids);
-        });
-
-    cacheTimer.stop();
-    log.info("Total time taken to cache all user accounts was: {}s",
-        cacheTimer.getTotalTimeSeconds());
-  }
-
-  /**
-   * Get the user account details for a given user email.
+   * Get the user account details for a given user email, ignoring case.
    *
    * @param email The user email to get the account details for.
    * @return The found user account details.
+   * @throws IllegalArgumentException if there is no matching account.
    */
   public UserDetails getUserDetailsByEmail(String email) {
     log.info("Getting user details for account email {}", email);
-    ListUsersRequest request = ListUsersRequest.builder()
-        .userPoolId(userPoolId)
-        .filter(String.format("email=\"%s\"", email))
-        .build();
-
-    return getUserDetails(request);
+    return repository.findFirstByEmailIgnoreCaseOrderByLastModifiedDesc(email)
+        .map(this::toUserDetails)
+        .orElseThrow(() -> new IllegalArgumentException("No matching user exists."));
   }
 
   /**
@@ -143,39 +76,23 @@ public class UserAccountService {
    *
    * @param userAccountId The user ID to get the details of.
    * @return The found user account details.
+   * @throws IllegalArgumentException if there is no matching account.
    */
   public UserDetails getUserDetailsById(String userAccountId) {
     log.info("Getting user details for account ID {}", userAccountId);
-    ListUsersRequest request = ListUsersRequest.builder()
-        .userPoolId(userPoolId)
-        .filter(String.format("sub=\"%s\"", userAccountId))
-        .build();
-
-    return getUserDetails(request);
+    return repository.findFirstBySubOrderByLastModifiedDesc(userAccountId)
+        .map(this::toUserDetails)
+        .orElseThrow(() -> new IllegalArgumentException("No matching user exists."));
   }
 
   /**
-   * Get the user account details.
+   * Convert a stored user account to user details.
    *
-   * @param request The get user request to use.
-   * @return The found user account details.
+   * @param account The stored account.
+   * @return The user details.
    */
-  private UserDetails getUserDetails(ListUsersRequest request) {
-    ListUsersResponse response = cognitoClient.listUsers(request);
-
-    if (!response.hasUsers() || response.users().isEmpty()) {
-      throw UserNotFoundException.builder().message("No matching user exists.").build();
-    }
-
-    Map<String, String> attributes = response.users().get(0).attributes().stream()
-        .collect(Collectors.toMap(AttributeType::name, AttributeType::value));
-
-    return new UserDetails(
-        true,
-        attributes.get(ATTRIBUTE_EMAIL),
-        null,
-        attributes.get(ATTRIBUTE_FAMILY_NAME),
-        attributes.get(ATTRIBUTE_GIVEN_NAME),
+  private UserDetails toUserDetails(UserAccount account) {
+    return new UserDetails(true, account.email(), null, account.surname(), account.forename(),
         null);
   }
 }

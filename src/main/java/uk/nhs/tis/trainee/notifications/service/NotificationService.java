@@ -66,7 +66,6 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException;
 import uk.nhs.tis.trainee.notifications.config.TemplateVersionsProperties;
 import uk.nhs.tis.trainee.notifications.dto.ActionDto;
 import uk.nhs.tis.trainee.notifications.dto.UserDetails;
@@ -186,12 +185,12 @@ public class NotificationService {
     String personId = (String) jobDetails.get(PERSON_ID_FIELD);
 
     // Enrich User Account and Local Office details to jobDetails
-    // TODO: refactor to avoid the duplicate calls to getTraineeDetails and getCognitoAccountDetails
+    // TODO: refactor to avoid the duplicate calls to getTraineeDetails and getAccountDetails
     enrichJobDetails(jobDetails);
 
     UserDetails userTraineeDetails = getTraineeDetails(personId);
-    UserDetails userCognitoAccountDetails = getCognitoAccountDetails(userTraineeDetails.email());
-    UserDetails userAccountDetails = mapUserDetails(userCognitoAccountDetails, userTraineeDetails);
+    UserDetails userRegisteredDetails = getAccountDetails(userTraineeDetails.email());
+    UserDetails userAccountDetails = mapUserDetails(userRegisteredDetails, userTraineeDetails);
 
     NotificationType notificationType =
         NotificationType.valueOf(jobDetails.get(TEMPLATE_NOTIFICATION_TYPE_FIELD).toString());
@@ -333,26 +332,26 @@ public class NotificationService {
   }
 
   /**
-   * Map the user details from Cognito and trainee-profile. (Map gmcNumber from the Trainee Details
-   * profile, map email and familyName from Cognito if they have signed-up to TIS Self-Service, or
-   * from the Trainee Details profile if not)
+   * Map the user details from the user account and trainee-profile. (Map gmcNumber from the Trainee
+   * Details profile, map email and names from the user account if they have signed-up to TIS
+   * Self-Service, or from the Trainee Details profile if not.)
    *
-   * @param userCognitoAccountDetails The registered user account details from Cognito.
-   * @param userTraineeDetails        The user account details from Trainee Profile.
+   * @param userRegisteredDetails The registered user account details from the database.
+   * @param userTraineeDetails    The user account details from Trainee Profile.
    * @return The user account details, or null if not found.
    */
-  public UserDetails mapUserDetails(UserDetails userCognitoAccountDetails,
+  public UserDetails mapUserDetails(UserDetails userRegisteredDetails,
       UserDetails userTraineeDetails) {
-    if (userCognitoAccountDetails != null && userTraineeDetails != null) {
+    if (userRegisteredDetails != null && userTraineeDetails != null) {
       return new UserDetails(true,
-          userCognitoAccountDetails.email(),
+          userRegisteredDetails.email(),
           userTraineeDetails.title(),
-          userCognitoAccountDetails.familyName(),
-          userCognitoAccountDetails.givenName(),
+          userRegisteredDetails.familyName(),
+          userRegisteredDetails.givenName(),
           (userTraineeDetails.gmcNumber() != null ? userTraineeDetails.gmcNumber().trim() : null),
           userTraineeDetails.role());
     } else if (userTraineeDetails != null) {
-      //no TSS account or duplicate accounts in Cognito
+      //no TSS account
       String email = userTraineeDetails.email();
       return new UserDetails(false,
           email == null || email.isBlank() ? null : email,
@@ -409,9 +408,9 @@ public class NotificationService {
       jobDetails.put(TEMPLATE_POG_HREF_FIELD, getHrefTypeForContact(pogContact));
     }
 
-    UserDetails userCognitoAccountDetails = getCognitoAccountDetails(userTraineeDetails.email());
+    UserDetails userRegisteredDetails = getAccountDetails(userTraineeDetails.email());
 
-    UserDetails userAccountDetails = mapUserDetails(userCognitoAccountDetails, userTraineeDetails);
+    UserDetails userAccountDetails = mapUserDetails(userRegisteredDetails, userTraineeDetails);
     if (userAccountDetails != null) {
       jobDetails.put("isRegistered", userAccountDetails.isRegistered());
       jobDetails.put("title", userAccountDetails.title());
@@ -616,11 +615,11 @@ public class NotificationService {
    * @param email The person ID to search for.
    * @return The user account details, or null if not found or duplicate.
    */
-  private UserDetails getCognitoAccountDetails(String email) {
+  private UserDetails getAccountDetails(String email) {
     try {
       return email == null || email.isBlank() ? null
           : emailService.getRecipientAccountByEmail(email);
-    } catch (UserNotFoundException e) {
+    } catch (IllegalArgumentException e) {
       return null;
     }
   }
