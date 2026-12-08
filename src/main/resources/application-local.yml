@@ -1,6 +1,4 @@
 application:
-  cognito:
-    user-pool-id: eu-west-2_abc123
   email:
     sender: no-reply@example.com
     enabled: true
