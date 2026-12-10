@@ -66,7 +66,7 @@ public class UserAccountService {
    */
   public UserDetails getUserDetailsByEmail(String email) {
     log.info("Getting user details for account email {}", email);
-    return repository.findFirstByEmailIgnoreCaseOrderByLastModifiedDesc(email)
+    return repository.findFirstByEmailOrderByLastModifiedDesc(email)
         .map(this::toUserDetails)
         .orElseThrow(() -> new IllegalArgumentException("No matching user exists."));
   }

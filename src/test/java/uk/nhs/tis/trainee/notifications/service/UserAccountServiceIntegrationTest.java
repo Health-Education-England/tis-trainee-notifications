@@ -50,7 +50,7 @@ class UserAccountServiceIntegrationTest {
 
   private static final String PERSON_ID = "40";
   private static final String SUB = "cognito-sub";
-  private static final String EMAIL = "Anthony.Gilliam@tis.nhs.uk";
+  private static final String EMAIL = "anthony.gilliam@tis.nhs.uk";
 
   @Container
   @ServiceConnection
@@ -78,7 +78,7 @@ class UserAccountServiceIntegrationTest {
     assertThat("Unexpected IDs.", service.getUserAccountIds(PERSON_ID), is(Set.of(SUB)));
     assertThat("Unexpected email.", service.getUserDetailsById(SUB).email(), is(EMAIL));
     assertThat("Unexpected email.",
-        service.getUserDetailsByEmail(EMAIL.toLowerCase()).email(), is(EMAIL));
+        service.getUserDetailsByEmail("Anthony.Gilliam@TIS.nhs.uk").email(), is(EMAIL));
   }
 
   @Test

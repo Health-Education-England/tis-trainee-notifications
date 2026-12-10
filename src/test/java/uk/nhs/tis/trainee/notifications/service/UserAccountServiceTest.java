@@ -73,7 +73,7 @@ class UserAccountServiceTest {
 
   @Test
   void shouldGetUserDetailsByEmail() {
-    when(repository.findFirstByEmailIgnoreCaseOrderByLastModifiedDesc(EMAIL))
+    when(repository.findFirstByEmailOrderByLastModifiedDesc(EMAIL))
         .thenReturn(Optional.of(account(SUB)));
 
     assertUserDetails(service.getUserDetailsByEmail(EMAIL));
@@ -81,7 +81,7 @@ class UserAccountServiceTest {
 
   @Test
   void shouldThrowWhenNoAccountForEmail() {
-    when(repository.findFirstByEmailIgnoreCaseOrderByLastModifiedDesc(EMAIL))
+    when(repository.findFirstByEmailOrderByLastModifiedDesc(EMAIL))
         .thenReturn(Optional.empty());
 
     assertThrows(IllegalArgumentException.class, () -> service.getUserDetailsByEmail(EMAIL));

@@ -14,14 +14,13 @@ gradlew bootRun
 
 #### Pre-Requisites
 
- - A Redis instance for caching Person ID to User ID mappings.
+ - A Redis instance for LTFT assignment notification cooldowns..
  - A running instance of localstack or access to Amazon SQS, to retrieve
    messages from the queue given as `COJ_PUBLISHED_QUEUE`.
  - `COJ_PUBLISHED_QUEUE` should have a visibility timeout longer than the user
    cache takes to build, failure to do so may lead to duplicate emails being
    sent. See log message `Total time taken to cache all user accounts was:
    <num>s` for time taken.
- - Access to an Amazon Cognito User Pool to get user details.
 
 ##### AWS Credentials
 
@@ -39,7 +38,6 @@ associated document for details of how to provide the region.
 |-------------------------------|--------------------------------------------------------------------|-----------|
 | ACCOUNT_CONFIRMED_QUEUE       | The queue URL for account confirmation events.                     |           |
 | APP_DOMAIN                    | The domain to be used for links in email notifications. (Optional) |           |
-| COGNITO_USER_POOL_ID          | The user pool to get user details from.                            |           |
 | COJ_PUBLISHED_QUEUE           | The queue URL for Conditions of Joining publish events.            |           |
 | ENVIRONMENT                   | The environment to log events against.                             | local     |
 | EMAIL_SENDER                  | Where email notifications are to be sent from.                     |           |
