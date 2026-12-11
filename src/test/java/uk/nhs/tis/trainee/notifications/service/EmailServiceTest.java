@@ -81,7 +81,6 @@ import org.mockito.MockedStatic;
 import org.mockito.Mockito;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.thymeleaf.context.Context;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException;
 import uk.nhs.tis.trainee.notifications.dto.StoredFile;
 import uk.nhs.tis.trainee.notifications.dto.UserDetails;
 import uk.nhs.tis.trainee.notifications.model.History;
@@ -164,9 +163,9 @@ class EmailServiceTest {
 
   @Test
   void shouldThrowExceptionWhenSendingToExistingUserAndUserDetailsNotFound() {
-    when(userAccountService.getUserDetailsById(USER_ID)).thenThrow(UserNotFoundException.class);
+    when(userAccountService.getUserDetailsById(USER_ID)).thenThrow(IllegalArgumentException.class);
 
-    assertThrows(UserNotFoundException.class,
+    assertThrows(IllegalArgumentException.class,
         () -> service.sendMessageToExistingUser(TRAINEE_ID, NOTIFICATION_TYPE, null,
             null, null));
   }

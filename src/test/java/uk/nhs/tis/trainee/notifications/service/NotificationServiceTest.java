@@ -114,7 +114,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 import org.testcontainers.shaded.org.apache.commons.lang3.time.DateUtils;
-import software.amazon.awssdk.services.cognitoidentityprovider.model.UserNotFoundException;
 import uk.nhs.tis.trainee.notifications.config.TemplateVersionsProperties;
 import uk.nhs.tis.trainee.notifications.config.TemplateVersionsProperties.MessageTypeVersions;
 import uk.nhs.tis.trainee.notifications.dto.UserDetails;
@@ -343,13 +342,13 @@ class NotificationServiceTest {
   }
 
   @Test
-  void shouldHandleCognitoExceptions() {
+  void shouldHandleUserNotFoundExceptions() {
     UserDetails userAccountDetails = new UserDetails(false, USER_EMAIL, USER_TITLE,
         USER_FAMILY_NAME, USER_GIVEN_NAME, USER_GMC);
     when(restTemplate.getForObject(ACCOUNT_DETAILS_URL, UserDetails.class,
         Map.of(TIS_ID_FIELD, PERSON_ID))).thenReturn(userAccountDetails);
 
-    when(emailService.getRecipientAccountByEmail(any())).thenThrow(UserNotFoundException.class);
+    when(emailService.getRecipientAccountByEmail(any())).thenThrow(IllegalArgumentException.class);
 
     assertDoesNotThrow(() -> service.executeNow(JOB_KEY, programmeJobDataMap));
 

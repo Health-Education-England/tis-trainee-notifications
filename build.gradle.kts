@@ -10,7 +10,7 @@ plugins {
 }
 
 group = "uk.nhs.tis.trainee"
-version = "3.16.0"
+version = "3.17.0"
 
 configurations {
   compileOnly {
@@ -44,7 +44,6 @@ dependencies {
   implementation("io.awspring.cloud:spring-cloud-aws-starter-ses")
   implementation("io.awspring.cloud:spring-cloud-aws-starter-sns")
   implementation("io.awspring.cloud:spring-cloud-aws-starter-sqs")
-  implementation("software.amazon.awssdk:cognitoidentityprovider")
 
   // Lombok
   compileOnly("org.projectlombok:lombok")
