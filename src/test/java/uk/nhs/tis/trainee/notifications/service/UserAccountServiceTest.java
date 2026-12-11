@@ -89,15 +89,14 @@ class UserAccountServiceTest {
 
   @Test
   void shouldGetUserDetailsById() {
-    when(repository.findFirstBySubOrderByLastModifiedDesc(SUB))
-        .thenReturn(Optional.of(account(SUB)));
+    when(repository.findBySub(SUB)).thenReturn(Optional.of(account(SUB)));
 
     assertUserDetails(service.getUserDetailsById(SUB));
   }
 
   @Test
   void shouldThrowWhenNoAccountForId() {
-    when(repository.findFirstBySubOrderByLastModifiedDesc(SUB)).thenReturn(Optional.empty());
+    when(repository.findBySub(SUB)).thenReturn(Optional.empty());
 
     assertThrows(IllegalArgumentException.class, () -> service.getUserDetailsById(SUB));
   }
