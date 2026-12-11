@@ -80,7 +80,7 @@ public class UserAccountService {
    */
   public UserDetails getUserDetailsById(String userAccountId) {
     log.info("Getting user details for account ID {}", userAccountId);
-    return repository.findFirstBySubOrderByLastModifiedDesc(userAccountId)
+    return repository.findBySub(userAccountId)
         .map(this::toUserDetails)
         .orElseThrow(() -> new IllegalArgumentException("No matching user exists."));
   }

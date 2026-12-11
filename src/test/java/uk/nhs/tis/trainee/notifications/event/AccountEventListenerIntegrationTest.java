@@ -246,7 +246,8 @@ class AccountEventListenerIntegrationTest {
     UUID id = UUID.randomUUID();
     insertAccount(new UserAccount(id, SUB, EMAIL, TRAINEE_ID, FORENAME, SURNAME, null));
     UUID otherId = UUID.randomUUID();
-    insertAccount(new UserAccount(otherId, SUB, EMAIL, TRAINEE_ID, FORENAME, SURNAME, null));
+    insertAccount(
+        new UserAccount(otherId, "other-sub", EMAIL, TRAINEE_ID, FORENAME, SURNAME, null));
 
     sendEvent(id, "DELETE", """
         {

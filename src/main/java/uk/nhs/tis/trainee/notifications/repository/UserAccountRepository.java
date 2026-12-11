@@ -47,12 +47,12 @@ public interface UserAccountRepository extends MongoRepository<UserAccount, UUID
   List<UserAccount> findAllByTraineeId(String traineeId);
 
   /**
-   * Find the most recently modified account with the given Cognito subject.
+   * Find the account with the given Cognito subject.
    *
    * @param sub The Cognito subject of the account.
    * @return The found account, empty if none found.
    */
-  Optional<UserAccount> findFirstBySubOrderByLastModifiedDesc(String sub);
+  Optional<UserAccount> findBySub(String sub);
 
   /**
    * Find the most recently modified account with the given email, ignoring case.

@@ -56,9 +56,9 @@ public class MongoCollectionConfiguration {
     IndexOperations historyIndexOps = template.indexOps(History.class);
     historyIndexOps.createIndex(new Index().on("recipient.id", Direction.ASC));
 
-    // Non-unique: a trainee may have multiple accounts and an email may briefly be on two accounts.
     IndexOperations userAccountIndexOps = template.indexOps(UserAccount.class);
-    userAccountIndexOps.createIndex(new Index().on("sub", Direction.ASC));
+    userAccountIndexOps.createIndex(new Index().on("sub", Direction.ASC).unique().sparse());
+    // Non-unique: a trainee may have multiple accounts and an email may briefly be on two accounts.
     userAccountIndexOps.createIndex(
         new Index().on("email", Direction.ASC).on("lastModified", Direction.DESC)
             .collation(Collation.of("en").strength(ComparisonLevel.secondary()))

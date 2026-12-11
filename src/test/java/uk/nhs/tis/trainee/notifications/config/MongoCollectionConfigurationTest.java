@@ -73,8 +73,9 @@ class MongoCollectionConfigurationTest {
     assertThat("Unexpected index.", indexKeys,
         hasItems("sub", "email", "lastModified", "traineeId"));
 
-    indexes.forEach(i -> assertThat("Unexpected unique index.",
-        i.getIndexOptions().getBoolean("unique", false), is(false)));
+    indexes.forEach(i -> assertThat("Unexpected index uniqueness.",
+        i.getIndexOptions().getBoolean("unique", false),
+        is(i.getIndexKeys().containsKey("sub"))));
   }
 
   @Test

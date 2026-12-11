@@ -32,8 +32,8 @@ import org.springframework.data.mongodb.core.mapping.Document;
  * A local copy of a User Management account, populated from account events.
  *
  * <p>Indexes on {@code sub}, {@code email} and {@code traineeId} are created by
- * {@link uk.nhs.tis.trainee.notifications.config.MongoCollectionConfiguration}. None are unique,
- * a trainee may have multiple accounts and an email may briefly be held by two accounts.
+ * {@link uk.nhs.tis.trainee.notifications.config.MongoCollectionConfiguration}. Only {@code sub} is
+ * unique, a trainee may have multiple accounts and an email may briefly be held by two accounts.
  *
  * @param id           The User Management account ID.
  * @param sub          The Cognito subject, not guaranteed to be a UUID.
