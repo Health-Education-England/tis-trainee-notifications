@@ -29,8 +29,6 @@ import org.springframework.data.domain.Sort.Direction;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.index.Index;
 import org.springframework.data.mongodb.core.index.IndexOperations;
-import org.springframework.data.mongodb.core.query.Collation;
-import org.springframework.data.mongodb.core.query.Collation.ComparisonLevel;
 import uk.nhs.tis.trainee.notifications.model.History;
 import uk.nhs.tis.trainee.notifications.model.UserAccount;
 
@@ -59,10 +57,7 @@ public class MongoCollectionConfiguration {
     IndexOperations userAccountIndexOps = template.indexOps(UserAccount.class);
     userAccountIndexOps.createIndex(new Index().on("sub", Direction.ASC).unique().sparse());
     // Non-unique: a trainee may have multiple accounts and an email may briefly be on two accounts.
-    userAccountIndexOps.createIndex(
-        new Index().on("email", Direction.ASC).on("lastModified", Direction.DESC)
-            .collation(Collation.of("en").strength(ComparisonLevel.secondary()))
-            .named("email_case_insensitive"));
+    userAccountIndexOps.createIndex(new Index().on("email", Direction.ASC));
     userAccountIndexOps.createIndex(new Index().on("traineeId", Direction.ASC));
   }
 }

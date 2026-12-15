@@ -69,9 +69,8 @@ class MongoCollectionConfigurationTest {
     List<String> indexKeys = indexes.stream()
         .flatMap(i -> i.getIndexKeys().keySet().stream())
         .toList();
-    assertThat("Unexpected number of index keys.", indexKeys.size(), is(4));
-    assertThat("Unexpected index.", indexKeys,
-        hasItems("sub", "email", "lastModified", "traineeId"));
+    assertThat("Unexpected number of index keys.", indexKeys.size(), is(3));
+    assertThat("Unexpected index.", indexKeys, hasItems("sub", "email", "traineeId"));
 
     indexes.forEach(i -> assertThat("Unexpected index uniqueness.",
         i.getIndexOptions().getBoolean("unique", false),
