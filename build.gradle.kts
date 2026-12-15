@@ -10,7 +10,7 @@ plugins {
 }
 
 group = "uk.nhs.tis.trainee"
-version = "3.17.0"
+version = "3.17.1"
 
 configurations {
   compileOnly {
