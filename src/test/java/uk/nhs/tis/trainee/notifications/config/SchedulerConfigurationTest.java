@@ -23,13 +23,16 @@ package uk.nhs.tis.trainee.notifications.config;
 
 import static org.hamcrest.MatcherAssert.assertThat;
 import static org.hamcrest.Matchers.instanceOf;
+import static org.mockito.Mockito.RETURNS_SELF;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import net.javacrumbs.shedlock.core.LockProvider;
 import net.javacrumbs.shedlock.provider.mongo.MongoLockProvider;
+import org.bson.Document;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -38,17 +41,22 @@ class SchedulerConfigurationTest {
 
   private SchedulerConfiguration configuration;
 
+  private MongoTemplate template;
+  private MongoDatabase database;
+
   @BeforeEach
   void setUp() {
     configuration = new SchedulerConfiguration();
+
+    template = mock(MongoTemplate.class);
+    database = mock(MongoDatabase.class);
+    MongoCollection<Document> collection = mock(RETURNS_SELF);
+    when(template.getDb()).thenReturn(database);
+    when(database.getCollection("shedLock")).thenReturn(collection);
   }
 
   @Test
   void shouldCreateMongoLockProvider() {
-    MongoTemplate template = mock(MongoTemplate.class);
-    MongoDatabase database = mock(MongoDatabase.class);
-    when(template.getDb()).thenReturn(database);
-
     LockProvider lockProvider = configuration.lockProvider(template);
 
     assertThat("Unexpected lock provider type.", lockProvider, instanceOf(MongoLockProvider.class));
@@ -56,10 +64,6 @@ class SchedulerConfigurationTest {
 
   @Test
   void shouldUseShedLockMongoDatabase() {
-    MongoTemplate template = mock(MongoTemplate.class);
-    MongoDatabase database = mock(MongoDatabase.class);
-    when(template.getDb()).thenReturn(database);
-
     configuration.lockProvider(template);
 
     verify(database).getCollection("shedLock");
