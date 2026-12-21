@@ -5,6 +5,8 @@ application:
   in-app:
     enabled: true
   environment: local
+  mongock:
+    empty-origin-allowed: true
   queues:
     account-confirmed: ${local.sqs-path}/tis-trainee-notifications-local-account-confirmed
     account-updated: ${local.sqs-path}/tis-trainee-notifications-local-account-updated

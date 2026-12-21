@@ -57,7 +57,6 @@ import java.util.Set;
 import java.util.TreeSet;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.lang3.StringUtils;
 import org.bson.types.ObjectId;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
@@ -888,7 +887,7 @@ public class NotificationService {
     if (gmcNumber == null) {
       return false;
     }
-    return (gmcNumber.length() == 7 && StringUtils.isNumeric(gmcNumber));
+    return (gmcNumber.length() == 7 && gmcNumber.chars().allMatch(Character::isDigit));
   }
 
   /**

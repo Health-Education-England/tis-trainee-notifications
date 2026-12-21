@@ -170,8 +170,7 @@ application:
   timezone: Europe/London
 
 mongock:
-  migration-scan-package: uk.nhs.tis.trainee.notifications.migration
-  transaction-enabled: false
+  transactional: false
 
 sentry:
   dsn: ${SENTRY_DSN:}

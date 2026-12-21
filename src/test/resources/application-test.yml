@@ -23,7 +23,7 @@ application:
     profile-move: dummy-value
     user-details: dummy-value
 
-mongock:
+flamingock:
   enabled: false
 
 spring:
