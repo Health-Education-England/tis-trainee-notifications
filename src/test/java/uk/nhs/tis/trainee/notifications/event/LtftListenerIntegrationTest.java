@@ -78,6 +78,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.localstack.LocalStackContainer;
@@ -103,9 +104,9 @@ import uk.nhs.tis.trainee.notifications.service.MessageSendingService;
 import uk.nhs.tis.trainee.notifications.service.NotificationService;
 import uk.nhs.tis.trainee.notifications.service.UserAccountService;
 
-@SpringBootTest(properties = {"embedded.containers.enabled=true", "embedded.redis.enabled=true"})
+@SpringBootTest
 @Testcontainers
-@ActiveProfiles({"test", "redis"})
+@ActiveProfiles("test")
 class LtftListenerIntegrationTest {
 
   private static final String USER_ID = UUID.randomUUID().toString();
@@ -138,6 +139,11 @@ class LtftListenerIntegrationTest {
   @ServiceConnection
   private static final MongoDBContainer mongoContainer = new MongoDBContainer(
       DockerImageNames.MONGO).withReplicaSet();
+
+  @Container
+  @ServiceConnection
+  private static final GenericContainer<?> redisContainer = new GenericContainer<>(
+      DockerImageNames.REDIS).withExposedPorts(6379);
 
   @Container
   private static final LocalStackContainer localstack = new LocalStackContainer(
@@ -277,7 +283,7 @@ class LtftListenerIntegrationTest {
     String templateName = (type == LTFT_SUBMITTED && modifiedByRole.equals("ADMIN"))
         ? "ltft-admin-updated" : type.getTemplateName();
     URL resource = getClass().getResource("/email/" + templateName + "-minimal.html");
-    assert resource != null;
+    assertThat("Expected email template resource.", resource, notNullValue());
     Document expectedContent = Jsoup.parse(Paths.get(resource.toURI()).toFile());
     assertThat("Unexpected content.", content.html(), is(expectedContent.html()));
   }
@@ -354,7 +360,7 @@ class LtftListenerIntegrationTest {
     String templateName = (type == LTFT_SUBMITTED && modifiedByRole.equals("ADMIN"))
         ? "ltft-admin-updated" : type.getTemplateName();
     URL resource = getClass().getResource("/email/" + templateName + "-minimal.html");
-    assert resource != null;
+    assertThat("Expected email template resource.", resource, notNullValue());
     Document expectedContent = Jsoup.parse(Paths.get(resource.toURI()).toFile());
     assertThat("Unexpected content.", content.html(), is(expectedContent.html()));
   }
@@ -441,7 +447,7 @@ class LtftListenerIntegrationTest {
         ? "ltft-admin-updated" : type.getTemplateName();
     URL resource = getClass().getResource(
         "/email/" + templateName + "-full-url-contacts.html");
-    assert resource != null;
+    assertThat("Expected email template resource.", resource, notNullValue());
     Document expectedContent = Jsoup.parse(Paths.get(resource.toURI()).toFile());
     assertThat("Unexpected content.", content.html(), is(expectedContent.html()));
   }
@@ -528,7 +534,7 @@ class LtftListenerIntegrationTest {
         ? "ltft-admin-updated" : type.getTemplateName();
     URL resource = getClass().getResource(
         "/email/" + templateName + "-full-email-contacts.html");
-    assert resource != null;
+    assertThat("Expected email template resource.", resource, notNullValue());
     Document expectedContent = Jsoup.parse(Paths.get(resource.toURI()).toFile());
     assertThat("Unexpected content.", content.html(), is(expectedContent.html()));
   }
@@ -591,7 +597,7 @@ class LtftListenerIntegrationTest {
     Document content = Jsoup.parse((String) message.getContent());
 
     URL resource = getClass().getResource("/email/" + type.getTemplateName() + "-full.html");
-    assert resource != null;
+    assertThat("Expected email template resource.", resource, notNullValue());
     Document expectedContent = Jsoup.parse(Paths.get(resource.toURI()).toFile());
     assertThat("Unexpected content.", content.html(), is(expectedContent.html()));
   }
@@ -791,7 +797,7 @@ class LtftListenerIntegrationTest {
 
     URL resource = getClass().getResource(
         "/email/" + type.getTemplateName() + "-full-url-contacts.html");
-    assert resource != null;
+    assertThat("Expected email template resource.", resource, notNullValue());
     Document expectedContent = Jsoup.parse(Paths.get(resource.toURI()).toFile());
     assertThat("Unexpected content.", content.html(), is(expectedContent.html()));
   }
@@ -876,7 +882,7 @@ class LtftListenerIntegrationTest {
 
     URL resource = getClass().getResource(
         "/email/" + type.getTemplateName() + "-full-email-contacts.html");
-    assert resource != null;
+    assertThat("Expected email template resource.", resource, notNullValue());
     Document expectedContent = Jsoup.parse(Paths.get(resource.toURI()).toFile());
     assertThat("Unexpected content.", content.html(), is(expectedContent.html()));
   }
@@ -966,7 +972,7 @@ class LtftListenerIntegrationTest {
 
     URL resource = getClass().getResource(
         "/email/" + type.getTemplateName() + "-exceptional.html");
-    assert resource != null;
+    assertThat("Expected email template resource.", resource, notNullValue());
     Document expectedContent = Jsoup.parse(Paths.get(resource.toURI()).toFile());
     assertThat("Unexpected content.", content.html(), is(expectedContent.html()));
   }
@@ -1053,7 +1059,7 @@ class LtftListenerIntegrationTest {
 
     URL resource = getClass().getResource(
         "/email/" + LTFT_APPROVED_TPD.getTemplateName() + "-exceptional-accepted.html");
-    assert resource != null;
+    assertThat("Expected email template resource.", resource, notNullValue());
     Document expectedContent = Jsoup.parse(Paths.get(resource.toURI()).toFile());
     assertThat("Unexpected content.", content.html(), is(expectedContent.html()));
   }
@@ -1202,7 +1208,7 @@ class LtftListenerIntegrationTest {
     Document content = Jsoup.parse((String) message.getContent());
 
     URL resource = getClass().getResource("/email/ltft-updated-assignment-minimal.html");
-    assert resource != null;
+    assertThat("Expected email template resource.", resource, notNullValue());
     Document expectedContent = Jsoup.parse(Paths.get(resource.toURI()).toFile());
     assertThat("Unexpected content.", content.html(), is(expectedContent.html()));
   }
@@ -1249,7 +1255,7 @@ class LtftListenerIntegrationTest {
 
     URL resource = getClass().getResource(
         "/email/ltft-updated-assignment-full-email-contacts.html");
-    assert resource != null;
+    assertThat("Expected email template resource.", resource, notNullValue());
     Document expectedContent = Jsoup.parse(Paths.get(resource.toURI()).toFile());
     assertThat("Unexpected content.", content.html(), is(expectedContent.html()));
   }
