@@ -37,7 +37,6 @@ import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.testcontainers.containers.localstack.LocalStackContainer.Service.SQS;
 import static uk.nhs.tis.trainee.notifications.model.LocalOfficeContactType.LOCAL_OFFICE_WEBSITE;
 import static uk.nhs.tis.trainee.notifications.model.LocalOfficeContactType.POG;
 import static uk.nhs.tis.trainee.notifications.model.LocalOfficeContactType.TSS_SUPPORT;
@@ -54,9 +53,6 @@ import static uk.nhs.tis.trainee.notifications.service.NotificationService.API_T
 import static uk.nhs.tis.trainee.notifications.service.ProgrammeMembershipActionsService.TEMPLATE_WELCOME_NOTIFICATION_DATE_FIELD;
 import static uk.nhs.tis.trainee.notifications.service.ProgrammeMembershipService.TIS_ID_FIELD;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.json.JsonMapper;
 import io.awspring.cloud.s3.S3Template;
 import io.awspring.cloud.sqs.operations.SqsTemplate;
 import jakarta.mail.MessagingException;
@@ -106,10 +102,14 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.web.client.RestTemplate;
-import org.testcontainers.containers.MongoDBContainer;
-import org.testcontainers.containers.localstack.LocalStackContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.localstack.LocalStackContainer;
+import org.testcontainers.mongodb.MongoDBContainer;
+import software.amazon.awssdk.services.sqs.SqsClient;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import uk.nhs.tis.trainee.notifications.DockerImageNames;
 import uk.nhs.tis.trainee.notifications.dto.ActionDto;
 import uk.nhs.tis.trainee.notifications.dto.UserDetails;
@@ -165,12 +165,12 @@ class ProgrammeMembershipListenerIntegrationTest {
   @Container
   @ServiceConnection
   private static final MongoDBContainer mongoContainer = new MongoDBContainer(
-      DockerImageNames.MONGO);
+      DockerImageNames.MONGO).withReplicaSet();
 
   @Container
   private static final LocalStackContainer localstack = new LocalStackContainer(
       DockerImageNames.LOCALSTACK)
-      .withServices(SQS);
+      .withServices(SqsClient.SERVICE_NAME);
 
   @DynamicPropertySource
   private static void overrideProperties(DynamicPropertyRegistry registry) {
@@ -185,7 +185,7 @@ class ProgrammeMembershipListenerIntegrationTest {
     registry.add("spring.cloud.aws.credentials.access-key", localstack::getAccessKey);
     registry.add("spring.cloud.aws.credentials.secret-key", localstack::getSecretKey);
     registry.add("spring.cloud.aws.sqs.endpoint",
-        () -> localstack.getEndpointOverride(SQS).toString());
+        () -> localstack.getEndpoint().toString());
     registry.add("spring.cloud.aws.sqs.enabled", () -> true);
   }
 
@@ -280,8 +280,7 @@ class ProgrammeMembershipListenerIntegrationTest {
   }
 
   @Test
-  void shouldStoreFutureReminderNotificationsWithoutActionStatusesWhenProgrammeMembershipReceived()
-      throws JsonProcessingException {
+  void shouldStoreFutureRemindersWithoutActionStatusesWhenProgrammeMembershipReceived() {
 
     sqsTemplate.send(PM_UPDATED_QUEUE, buildStandardProgrammeMembershipEvent(START_DATE_FUTURE));
 
@@ -333,8 +332,7 @@ class ProgrammeMembershipListenerIntegrationTest {
   }
 
   @Test
-  void shouldSkipReminderNotificationIfAllActionsAssumedComplete()
-      throws JsonProcessingException {
+  void shouldSkipReminderNotificationIfAllActionsAssumedComplete() {
 
     LocalDate week12ReminderDate = LocalDate.now().plusWeeks(12);
     sqsTemplate.send(PM_UPDATED_QUEUE, buildStandardProgrammeMembershipEvent(week12ReminderDate));
@@ -365,8 +363,7 @@ class ProgrammeMembershipListenerIntegrationTest {
   }
 
   @Test
-  void shouldSkipReminderNotificationIfAllActionsComplete()
-      throws JsonProcessingException {
+  void shouldSkipReminderNotificationIfAllActionsComplete() {
 
     Set<ActionDto> completeActions = new HashSet<>();
     for (ProgrammeActionType actionType : ProgrammeActionType.values()) {
@@ -412,8 +409,7 @@ class ProgrammeMembershipListenerIntegrationTest {
   }
 
   @Test
-  void shouldSkipReminderNotificationIfOverdue()
-      throws JsonProcessingException {
+  void shouldSkipReminderNotificationIfOverdue() {
 
     Set<ActionDto> completeActions = new HashSet<>();
     for (ProgrammeActionType actionType : ProgrammeActionType.values()) {
@@ -460,8 +456,7 @@ class ProgrammeMembershipListenerIntegrationTest {
   }
 
   @Test
-  void shouldSendReminderNotificationIfActionsIncomplete()
-      throws JsonProcessingException {
+  void shouldSendReminderNotificationIfActionsIncomplete() {
 
     Set<ActionDto> completeActions = new HashSet<>();
     for (ProgrammeActionType actionType : ProgrammeActionType.values()) {
@@ -534,8 +529,7 @@ class ProgrammeMembershipListenerIntegrationTest {
   }
 
   @Test
-  void shouldSetWelcomeDateInReminderTemplateDataIfAvailable()
-      throws JsonProcessingException {
+  void shouldSetWelcomeDateInReminderTemplateDataIfAvailable() {
 
     //insert a welcome notification for the trainee
     ObjectId id = ObjectId.get();
@@ -865,10 +859,9 @@ class ProgrammeMembershipListenerIntegrationTest {
    *
    * @param startDate The start date of the programme membership
    * @return A JsonNode representing the programme membership event.
-   * @throws JsonProcessingException If there is an error processing the JSON.
+   * @throws JacksonException If there is an error processing the JSON.
    */
-  JsonNode buildStandardProgrammeMembershipEvent(LocalDate startDate)
-      throws JsonProcessingException {
+  JsonNode buildStandardProgrammeMembershipEvent(LocalDate startDate) {
     return buildStandardProgrammeMembershipEvent(startDate, false, LocalDate.now().plusYears(1),
         SPECIALTY);
   }
@@ -879,10 +872,9 @@ class ProgrammeMembershipListenerIntegrationTest {
    * @param startDate   The start date of the programme membership
    * @param traineeType The trainee type for the programme membership.
    * @return A JsonNode representing the programme membership event.
-   * @throws JsonProcessingException If there is an error processing the JSON.
+   * @throws JacksonException If there is an error processing the JSON.
    */
-  JsonNode buildStandardProgrammeMembershipEvent(LocalDate startDate, TraineeType traineeType)
-      throws JsonProcessingException {
+  JsonNode buildStandardProgrammeMembershipEvent(LocalDate startDate, TraineeType traineeType) {
     return buildStandardProgrammeMembershipEvent(startDate, false, LocalDate.now().plusYears(1),
         traineeType);
   }
@@ -895,10 +887,10 @@ class ProgrammeMembershipListenerIntegrationTest {
    * @param pogEligible Whether the curriculum is eligible for period of grace
    * @param cctDate     The curriculum CCT date
    * @return A JsonNode representing the programme membership event.
-   * @throws JsonProcessingException If there is an error processing the JSON.
+   * @throws JacksonException If there is an error processing the JSON.
    */
   JsonNode buildStandardProgrammeMembershipEvent(LocalDate startDate, boolean pogEligible,
-      LocalDate cctDate) throws JsonProcessingException {
+      LocalDate cctDate) {
     return buildStandardProgrammeMembershipEvent(startDate, pogEligible, cctDate, SPECIALTY);
   }
 
@@ -911,10 +903,10 @@ class ProgrammeMembershipListenerIntegrationTest {
    * @param cctDate     The curriculum CCT date
    * @param traineeType The trainee type for the programme membership.
    * @return A JsonNode representing the programme membership event.
-   * @throws JsonProcessingException If there is an error processing the JSON.
+   * @throws JacksonException If there is an error processing the JSON.
    */
   JsonNode buildStandardProgrammeMembershipEvent(LocalDate startDate, boolean pogEligible,
-      LocalDate cctDate, TraineeType traineeType) throws JsonProcessingException {
+      LocalDate cctDate, TraineeType traineeType) {
     String curriculumSpecialty = traineeType == FOUNDATION ? "Foundation" : "specialty";
     String eventString = """
         {

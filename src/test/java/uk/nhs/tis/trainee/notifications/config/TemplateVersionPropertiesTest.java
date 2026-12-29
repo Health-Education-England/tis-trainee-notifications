@@ -21,8 +21,8 @@
 
 package uk.nhs.tis.trainee.notifications.config;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.hamcrest.MatcherAssert.assertThat;
+import static org.hamcrest.Matchers.is;
 
 import java.util.Map;
 import java.util.Optional;
@@ -43,13 +43,13 @@ class TemplateVersionPropertiesTest {
     NotificationType notificationType = NotificationType.fromTemplateName("programme-created");
     Optional<String> emailVersion = properties.getTemplateVersion(notificationType,
         MessageType.EMAIL);
-    assertTrue(emailVersion.isPresent(), "Email version should be present");
-    assertEquals("1.0.0", "1.0.0", emailVersion.get());
+    assertThat("Email version should be present.", emailVersion.isPresent(), is(true));
+    assertThat("Unexpected email version.", emailVersion.get(), is("1.0.0"));
 
     Optional<String> inAppVersion = properties.getTemplateVersion(notificationType,
         MessageType.IN_APP);
-    assertTrue(inAppVersion.isPresent(), "In-app version should be present");
-    assertEquals("1.1.0", "1.1.0", inAppVersion.get());
+    assertThat("In-app version should be present.", inAppVersion.isPresent(), is(true));
+    assertThat("Unexpected in-app version.", inAppVersion.get(), is("1.1.0"));
 
   }
 }

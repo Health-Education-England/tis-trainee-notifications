@@ -70,9 +70,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.testcontainers.containers.MongoDBContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mongodb.MongoDBContainer;
 import uk.nhs.tis.trainee.notifications.dto.HistoryDto;
 import uk.nhs.tis.trainee.notifications.dto.HistoryMessageDto;
 import uk.nhs.tis.trainee.notifications.model.History;
@@ -111,7 +111,8 @@ class HistoryServiceIntegrationTest {
 
   @Container
   @ServiceConnection
-  private static final MongoDBContainer MONGODB_CONTAINER = new MongoDBContainer(MONGODB);
+  private static final MongoDBContainer MONGODB_CONTAINER = new MongoDBContainer(MONGODB)
+      .withReplicaSet();
 
   @MockitoBean
   EventBroadcastService eventBroadcastService;
@@ -1019,11 +1020,11 @@ class HistoryServiceIntegrationTest {
     TisReferenceInfo tisReferenceInfo = new TisReferenceInfo(TIS_REFERENCE_TYPE, TIS_REFERENCE_ID);
 
     // Sent notification should not be updated
-    History sentHistory = service.save(new History(null, tisReferenceInfo, FORM_UPDATED,
+    final History sentHistory = service.save(new History(null, tisReferenceInfo, FORM_UPDATED,
         recipientInfo, templateInfo, null, SENT_AT, null, SENT, null, null));
 
     // Scheduled notification should be updated
-    History scheduledHistory = service.save(new History(null, tisReferenceInfo, FORM_UPDATED,
+    final History scheduledHistory = service.save(new History(null, tisReferenceInfo, FORM_UPDATED,
         recipientInfo, templateInfo, null, SENT_AT, null, SCHEDULED, null, null));
 
     service.updateScheduledNotificationEmail(TRAINEE_ID, newEmail);

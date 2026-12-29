@@ -65,7 +65,7 @@ import uk.nhs.tis.trainee.notifications.repository.HistoryRepository;
 
 class MessageSendingServiceTest {
 
-  private static final String OUTBOX_QUEUE = "http://outbox.example.com";
+  private static final String OUTBOX_QUEUE = "https://outbox.example.com";
   private static final ObjectId NOTIFICATION_ID = ObjectId.get();
 
   private MessageSendingService service;
@@ -208,7 +208,7 @@ class MessageSendingServiceTest {
   @Test
   void shouldCombineFailuresWhenBatchSendingToOutbox() {
     Failed<ObjectIdWrapper> fail1 = new Failed<>("fail1", null, null, null);
-    Failed<ObjectIdWrapper> fail2 = new Failed<>("fail1", null, null, null);
+    Failed<ObjectIdWrapper> fail2 = new Failed<>("fail2", null, null, null);
 
     when(sqsTemplate.sendMany(any(), (List<Message<ObjectIdWrapper>>) any())).thenReturn(
         new Batch<>(List.of(), List.of(fail1)),

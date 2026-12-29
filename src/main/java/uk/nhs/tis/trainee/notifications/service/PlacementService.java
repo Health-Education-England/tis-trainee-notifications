@@ -118,12 +118,11 @@ public class PlacementService {
    * @param nonEmploymentVersion                 The non employment in-app notification version.
    * @param placementInfoFoundationVersion       The placement information foundation in-app
    *                                             notification version.
-   * @param placementUsefulInfoFoundationVersion The placement useful information foundation
-   *                                             in-app notification version.
+   * @param placementUsefulInfoFoundationVersion The placement useful information foundation in-app
+   *                                             notification version.
    * @param nonEmploymentFoundationVersion       The non employment foundation in-app notification
    *                                             version.
-   * @param f2RoConnectionVersion                The F2 RO connection in-app notification
-   *                                             version.
+   * @param f2RoConnectionVersion                The F2 RO connection in-app notification version.
    */
   public PlacementService(HistoryService historyService, NotificationService notificationService,
       InAppService inAppService, ProgrammeMembershipUtils pmUtils,
@@ -191,9 +190,6 @@ public class PlacementService {
    */
   private Map<NotificationType, NotificationEvent> getNotificationsEvents(String traineeId,
       String placementId) {
-    EnumMap<NotificationType, NotificationEvent> notificationTypeEvents
-        = new EnumMap<>(NotificationType.class);
-    List<HistoryDto> correspondence = historyService.findAllForTrainee(traineeId);
 
     Set<NotificationType> notificationTypes = new HashSet<>();
     notificationTypes.add(PLACEMENT_UPDATED_WEEK_12);
@@ -206,6 +202,10 @@ public class PlacementService {
     notificationTypes.add(NON_EMPLOYMENT_FOUNDATION);
     notificationTypes.add(PLACEMENT_ROLLOUT_2024_CORRECTION);
     notificationTypes.add(F2_RO_CONNECTION);
+
+    List<HistoryDto> correspondence = historyService.findAllForTrainee(traineeId);
+    EnumMap<NotificationType, NotificationEvent> notificationTypeEvents
+        = new EnumMap<>(NotificationType.class);
 
     for (NotificationType milestone : notificationTypes) {
       Optional<HistoryDto> historyItem = correspondence.stream()
@@ -452,13 +452,11 @@ public class PlacementService {
             Map.of(
                 DESIGNATED_BODY_FIELD, f2Programme.getDesignatedBody(),
                 RO_NAME_FIELD, pmUtils.getRoName(f2Programme.getResponsibleOfficer())));
-      }
-      else {
+      } else {
         log.info("The Placement {} is not the first F2 or Placement Programme not found, "
-                + "skipping F2_RO_CONNECTION notification.", placement.getTisId());
+            + "skipping F2_RO_CONNECTION notification.", placement.getTisId());
       }
-    }
-    else {
+    } else {
       log.info("The Placement {} is not F2 or F2_RO_CONNECTION already sent, "
           + "skipping F2_RO_CONNECTION notification.", placement.getTisId());
     }

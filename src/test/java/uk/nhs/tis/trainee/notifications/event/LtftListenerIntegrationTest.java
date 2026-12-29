@@ -32,7 +32,6 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.reset;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
-import static org.testcontainers.containers.localstack.LocalStackContainer.Service.SQS;
 import static uk.nhs.tis.trainee.notifications.model.LocalOfficeContactType.LTFT;
 import static uk.nhs.tis.trainee.notifications.model.LocalOfficeContactType.LTFT_SUPPORT;
 import static uk.nhs.tis.trainee.notifications.model.LocalOfficeContactType.SUPPORTED_RETURN_TO_TRAINING;
@@ -42,9 +41,6 @@ import static uk.nhs.tis.trainee.notifications.model.NotificationType.LTFT_APPRO
 import static uk.nhs.tis.trainee.notifications.model.NotificationType.LTFT_SUBMITTED;
 import static uk.nhs.tis.trainee.notifications.model.TraineeType.SPECIALTY;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.json.JsonMapper;
 import io.awspring.cloud.s3.S3Template;
 import io.awspring.cloud.sqs.operations.SqsTemplate;
 import jakarta.mail.Session;
@@ -82,10 +78,13 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.testcontainers.containers.MongoDBContainer;
-import org.testcontainers.containers.localstack.LocalStackContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.localstack.LocalStackContainer;
+import org.testcontainers.mongodb.MongoDBContainer;
+import software.amazon.awssdk.services.sqs.SqsClient;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import uk.nhs.tis.trainee.notifications.DockerImageNames;
 import uk.nhs.tis.trainee.notifications.dto.LtftUpdateEvent;
 import uk.nhs.tis.trainee.notifications.dto.UserDetails;
@@ -138,12 +137,12 @@ class LtftListenerIntegrationTest {
   @Container
   @ServiceConnection
   private static final MongoDBContainer mongoContainer = new MongoDBContainer(
-      DockerImageNames.MONGO);
+      DockerImageNames.MONGO).withReplicaSet();
 
   @Container
   private static final LocalStackContainer localstack = new LocalStackContainer(
       DockerImageNames.LOCALSTACK)
-      .withServices(SQS);
+      .withServices(SqsClient.SERVICE_NAME);
 
   @DynamicPropertySource
   private static void overrideProperties(DynamicPropertyRegistry registry) {
@@ -159,7 +158,7 @@ class LtftListenerIntegrationTest {
     registry.add("spring.cloud.aws.credentials.access-key", localstack::getAccessKey);
     registry.add("spring.cloud.aws.credentials.secret-key", localstack::getSecretKey);
     registry.add("spring.cloud.aws.sqs.endpoint",
-        () -> localstack.getEndpointOverride(SQS).toString());
+        () -> localstack.getEndpoint().toString());
     registry.add("spring.cloud.aws.sqs.enabled", () -> true);
   }
 
@@ -609,7 +608,7 @@ class LtftListenerIntegrationTest {
       Other-Status | LTFT_UPDATED           | v1.0.0
       """)
   void shouldStoreNotificationHistoryWhenMessageSent(String state, NotificationType type,
-      String expectedVersion) throws JsonProcessingException {
+      String expectedVersion) {
     when(userAccountService.getUserDetailsById(USER_ID)).thenReturn(
         new UserDetails(true, EMAIL, TITLE, FAMILY_NAME, GIVEN_NAME, GMC));
 
@@ -1066,7 +1065,7 @@ class LtftListenerIntegrationTest {
       SUBMITTED | LTFT_SUBMITTED_TPD | v1.0.4
       """)
   void shouldStoreTpdNotificationHistoryWhenMessageSent(String state, NotificationType type,
-      String expectedVersion) throws JsonProcessingException {
+      String expectedVersion) {
     when(userAccountService.getUserDetailsById(USER_ID)).thenReturn(
         new UserDetails(true, EMAIL, TITLE, FAMILY_NAME, GIVEN_NAME, GMC));
 

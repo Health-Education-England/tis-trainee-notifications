@@ -87,7 +87,6 @@ import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -113,7 +112,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
-import org.testcontainers.shaded.org.apache.commons.lang3.time.DateUtils;
 import uk.nhs.tis.trainee.notifications.config.TemplateVersionsProperties;
 import uk.nhs.tis.trainee.notifications.config.TemplateVersionsProperties.MessageTypeVersions;
 import uk.nhs.tis.trainee.notifications.dto.UserDetails;
@@ -1648,10 +1646,12 @@ class NotificationServiceTest {
   void shouldScheduleMissedMilestonesImmediately() {
     Date expectedMilestone = Date.from(Instant.now()
         .plus(NOTIFICATION_DELAY, ChronoUnit.MINUTES));
-    Date expectedNearestMinute = DateUtils.round(expectedMilestone, Calendar.MINUTE);
+    Instant expectedNearestMinute = expectedMilestone.toInstant()
+        .plusSeconds(30).truncatedTo(ChronoUnit.MINUTES);
 
     Date scheduledDate = service.getScheduleDate(LocalDate.MIN, 0);
-    Date scheduledNearestMinute = DateUtils.round(scheduledDate, Calendar.MINUTE);
+    Instant scheduledNearestMinute = scheduledDate.toInstant()
+        .plusSeconds(30).truncatedTo(ChronoUnit.MINUTES);
 
     assertThat("Unexpected scheduled date", scheduledNearestMinute, is(expectedNearestMinute));
   }

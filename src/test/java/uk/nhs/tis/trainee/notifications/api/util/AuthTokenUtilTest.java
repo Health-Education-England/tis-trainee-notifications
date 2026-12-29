@@ -27,10 +27,10 @@ import static org.hamcrest.MatcherAssert.assertThat;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import org.junit.jupiter.api.Test;
+import tools.jackson.core.JacksonException;
 
 class AuthTokenUtilTest {
 
@@ -42,11 +42,11 @@ class AuthTokenUtilTest {
         .encodeToString("[]".getBytes(StandardCharsets.UTF_8));
     String token = String.format("aa.%s.cc", encodedPayload);
 
-    assertThrows(IOException.class, () -> AuthTokenUtil.getTraineeTisId(token));
+    assertThrows(JacksonException.class, () -> AuthTokenUtil.getTraineeTisId(token));
   }
 
   @Test
-  void getTraineeTisIdShouldReturnNullWhenTisIdNotInToken() throws IOException {
+  void getTraineeTisIdShouldReturnNullWhenTisIdNotInToken() {
     String encodedPayload = Base64.getEncoder()
         .encodeToString("{}".getBytes(StandardCharsets.UTF_8));
     String token = String.format("aa.%s.cc", encodedPayload);
@@ -57,7 +57,7 @@ class AuthTokenUtilTest {
   }
 
   @Test
-  void getTraineeTisIdShouldReturnIdWhenTisIdInToken() throws IOException {
+  void getTraineeTisIdShouldReturnIdWhenTisIdInToken() {
     String payload = String.format("{\"%s\":\"%s\"}", TIS_ID_ATTRIBUTE, "40");
     String encodedPayload = Base64.getEncoder()
         .encodeToString(payload.getBytes(StandardCharsets.UTF_8));

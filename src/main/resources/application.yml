@@ -180,10 +180,11 @@ spring:
   cloud:
     aws:
       endpoint: ${AWS_ENDPOINT:}
+  mongodb:
+    uri: mongodb://${MONGO_USER:admin}:${MONGO_PASSWORD:pwd}@${MONGO_HOST:localhost}:${MONGO_PORT:27017}/${MONGO_DB:notifications}?authSource=admin&retryWrites=false
+    representation:
+      uuid: standard
   data:
-    mongodb:
-      uri: mongodb://${MONGO_USER:admin}:${MONGO_PASSWORD:pwd}@${MONGO_HOST:localhost}:${MONGO_PORT:27017}/${MONGO_DB:notifications}?authSource=admin&retryWrites=false
-      uuid-representation: standard
     redis:
       host: ${REDIS_HOST:localhost}
       port: ${REDIS_PORT:6379}
