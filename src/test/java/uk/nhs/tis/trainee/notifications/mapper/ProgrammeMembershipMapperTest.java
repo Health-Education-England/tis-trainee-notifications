@@ -80,6 +80,15 @@ class ProgrammeMembershipMapperTest {
     assertThat("Unexpected Responsible Officer.", returnedPm.getResponsibleOfficer(), is(ro));
   }
 
+  @Test
+  void shouldDefaultNullCurriculumBlockIndemnityToFalse() {
+    List<Curriculum> curricula = mapper.toCurricula(
+        "[{\"curriculumSpecialtyBlockIndemnity\":null}]");
+
+    assertThat("Unexpected block indemnity.", curricula.get(0).curriculumSpecialtyBlockIndemnity(),
+        is(false));
+  }
+
   /**
    * Helper function to construct a programme membership event.
    *

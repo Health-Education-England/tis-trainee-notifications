@@ -24,7 +24,6 @@ package uk.nhs.tis.trainee.notifications.event;
 import static org.awaitility.Awaitility.await;
 import static org.hamcrest.CoreMatchers.is;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.testcontainers.containers.localstack.LocalStackContainer.Service.SQS;
 import static uk.nhs.tis.trainee.notifications.model.MessageType.EMAIL;
 import static uk.nhs.tis.trainee.notifications.model.NotificationStatus.PENDING;
 import static uk.nhs.tis.trainee.notifications.model.NotificationStatus.SENT;
@@ -33,9 +32,6 @@ import static uk.nhs.tis.trainee.notifications.model.NotificationType.PROGRAMME_
 import static uk.nhs.tis.trainee.notifications.model.TisReferenceType.FORMR_PARTA;
 import static uk.nhs.tis.trainee.notifications.model.TisReferenceType.PROGRAMME_MEMBERSHIP;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.json.JsonMapper;
 import io.awspring.cloud.sqs.operations.SqsTemplate;
 import java.io.IOException;
 import java.time.Duration;
@@ -55,10 +51,13 @@ import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.testcontainers.containers.MongoDBContainer;
-import org.testcontainers.containers.localstack.LocalStackContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.localstack.LocalStackContainer;
+import org.testcontainers.mongodb.MongoDBContainer;
+import software.amazon.awssdk.services.sqs.SqsClient;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import uk.nhs.tis.trainee.notifications.DockerImageNames;
 import uk.nhs.tis.trainee.notifications.model.History;
 
@@ -75,12 +74,12 @@ class ProfileMoveListenerIntegrationTest {
   @Container
   @ServiceConnection
   private static final MongoDBContainer mongoContainer = new MongoDBContainer(
-      DockerImageNames.MONGO);
+      DockerImageNames.MONGO).withReplicaSet();
 
   @Container
   private static final LocalStackContainer localstack = new LocalStackContainer(
       DockerImageNames.LOCALSTACK)
-      .withServices(SQS);
+      .withServices(SqsClient.SERVICE_NAME);
 
   @DynamicPropertySource
   private static void overrideProperties(DynamicPropertyRegistry registry) {
@@ -90,7 +89,7 @@ class ProfileMoveListenerIntegrationTest {
     registry.add("spring.cloud.aws.credentials.access-key", localstack::getAccessKey);
     registry.add("spring.cloud.aws.credentials.secret-key", localstack::getSecretKey);
     registry.add("spring.cloud.aws.sqs.endpoint",
-        () -> localstack.getEndpointOverride(SQS).toString());
+        () -> localstack.getEndpoint().toString());
     registry.add("spring.cloud.aws.sqs.enabled", () -> true);
     registry.add("spring.flyway.enabled", () -> false);
   }
@@ -113,7 +112,7 @@ class ProfileMoveListenerIntegrationTest {
   }
 
   @Test
-  void shouldMoveAllNotificationHistoriesWhenProfileMove() throws JsonProcessingException {
+  void shouldMoveAllNotificationHistoriesWhenProfileMove() {
     ObjectId id1 = ObjectId.get();
     History.RecipientInfo recipient1 = new History.RecipientInfo(FROM_TRAINEE_ID, EMAIL,
         "from@email.com");
@@ -189,7 +188,7 @@ class ProfileMoveListenerIntegrationTest {
   }
 
   @Test
-  void shouldNotMoveUnexpectedHistoriesWhenProfileMove() throws JsonProcessingException {
+  void shouldNotMoveUnexpectedHistoriesWhenProfileMove() {
     ObjectId id1 = ObjectId.get();
     History.RecipientInfo recipient1 = new History.RecipientInfo(TO_TRAINEE_ID, EMAIL,
         "to@email.com");

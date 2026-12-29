@@ -43,9 +43,9 @@ import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.convert.MappingMongoConverter;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
-import org.testcontainers.containers.MongoDBContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.mongodb.MongoDBContainer;
 import uk.nhs.tis.trainee.notifications.model.History;
 import uk.nhs.tis.trainee.notifications.model.History.TemplateInfo;
 
@@ -62,7 +62,8 @@ class MongoConfigurationIntegrationTest {
 
   @Container
   @ServiceConnection
-  private static final MongoDBContainer MONGODB_CONTAINER = new MongoDBContainer(MONGODB);
+  private static final MongoDBContainer MONGODB_CONTAINER = new MongoDBContainer(MONGODB)
+      .withReplicaSet();
 
   @Autowired
   private MongoTemplate template;

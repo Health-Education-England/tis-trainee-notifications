@@ -39,9 +39,6 @@ import static uk.nhs.tis.trainee.notifications.model.NotificationType.PROGRAMME_
 import static uk.nhs.tis.trainee.notifications.model.TisReferenceType.PLACEMENT;
 import static uk.nhs.tis.trainee.notifications.service.EventBroadcastService.MESSAGE_GROUP_ID_PREFIX;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -55,6 +52,8 @@ import software.amazon.awssdk.services.sns.SnsClient;
 import software.amazon.awssdk.services.sns.model.MessageAttributeValue;
 import software.amazon.awssdk.services.sns.model.PublishRequest;
 import software.amazon.awssdk.services.sns.model.SnsException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.ObjectMapper;
 import uk.nhs.tis.trainee.notifications.config.EventNotificationProperties;
 import uk.nhs.tis.trainee.notifications.config.EventNotificationProperties.SnsRoute;
 import uk.nhs.tis.trainee.notifications.model.History;
@@ -177,7 +176,7 @@ class EventBroadcastServiceTest {
   }
 
   @Test
-  void shouldPublishNotificationEvent() throws JsonProcessingException {
+  void shouldPublishNotificationEvent() {
     RecipientInfo recipientInfo = new RecipientInfo(TRAINEE_ID, MESSAGE_TYPE, TRAINEE_CONTACT);
     TemplateInfo templateInfo
         = new TemplateInfo(TEMPLATE_NAME, TEMPLATE_VERSION, TEMPLATE_VARIABLES);
@@ -254,7 +253,7 @@ class EventBroadcastServiceTest {
   }
 
   @Test
-  void shouldPublishDeleteNotificationEvent() throws JsonProcessingException {
+  void shouldPublishDeleteNotificationEvent() {
     service.publishNotificationsDeleteEvent(HISTORY_ID);
 
     ArgumentCaptor<PublishRequest> requestCaptor = ArgumentCaptor.forClass(PublishRequest.class);

@@ -27,11 +27,7 @@ import static org.hamcrest.CoreMatchers.not;
 import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.hamcrest.CoreMatchers.nullValue;
 import static org.hamcrest.MatcherAssert.assertThat;
-import static org.testcontainers.containers.localstack.LocalStackContainer.Service.SQS;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.json.JsonMapper;
 import io.awspring.cloud.sqs.operations.SqsTemplate;
 import java.io.IOException;
 import java.time.Duration;
@@ -51,10 +47,13 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.testcontainers.containers.Container.ExecResult;
-import org.testcontainers.containers.MongoDBContainer;
-import org.testcontainers.containers.localstack.LocalStackContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
+import org.testcontainers.localstack.LocalStackContainer;
+import org.testcontainers.mongodb.MongoDBContainer;
+import software.amazon.awssdk.services.sqs.SqsClient;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import uk.nhs.tis.trainee.notifications.DockerImageNames;
 import uk.nhs.tis.trainee.notifications.model.UserAccount;
 
@@ -77,12 +76,12 @@ class AccountEventListenerIntegrationTest {
   @Container
   @ServiceConnection
   private static final MongoDBContainer mongoContainer = new MongoDBContainer(
-      DockerImageNames.MONGO);
+      DockerImageNames.MONGO).withReplicaSet();
 
   @Container
   private static final LocalStackContainer localstack = new LocalStackContainer(
       DockerImageNames.LOCALSTACK)
-      .withServices(SQS);
+      .withServices(SqsClient.SERVICE_NAME);
 
   @DynamicPropertySource
   private static void overrideProperties(DynamicPropertyRegistry registry) {
@@ -92,7 +91,7 @@ class AccountEventListenerIntegrationTest {
     registry.add("spring.cloud.aws.credentials.access-key", localstack::getAccessKey);
     registry.add("spring.cloud.aws.credentials.secret-key", localstack::getSecretKey);
     registry.add("spring.cloud.aws.sqs.endpoint",
-        () -> localstack.getEndpointOverride(SQS).toString());
+        () -> localstack.getEndpoint().toString());
     registry.add("spring.cloud.aws.sqs.enabled", () -> true);
     registry.add("spring.flyway.enabled", () -> false);
   }
@@ -119,7 +118,7 @@ class AccountEventListenerIntegrationTest {
   }
 
   @Test
-  void shouldInsertAccountWhenUpdateEventForNewAccount() throws JsonProcessingException {
+  void shouldInsertAccountWhenUpdateEventForNewAccount() {
     UUID id = UUID.randomUUID();
     final Instant start = Instant.now();
 
@@ -136,7 +135,7 @@ class AccountEventListenerIntegrationTest {
   }
 
   @Test
-  void shouldStoreIdAsStandardUuidWhenUpdateEvent() throws JsonProcessingException {
+  void shouldStoreIdAsStandardUuidWhenUpdateEvent() {
     UUID id = UUID.randomUUID();
 
     sendEvent(id, "UPDATE", fullEventJson(id));
@@ -153,7 +152,7 @@ class AccountEventListenerIntegrationTest {
   }
 
   @Test
-  void shouldReplaceAccountWhenUpdateEventForExistingAccount() throws JsonProcessingException {
+  void shouldReplaceAccountWhenUpdateEventForExistingAccount() {
     UUID id = UUID.randomUUID();
     UserAccount existing = insertAccount(new UserAccount(id, "old-sub", "old@example.com", "1",
         "Old", "Name", null));
@@ -177,7 +176,7 @@ class AccountEventListenerIntegrationTest {
   }
 
   @Test
-  void shouldClearFieldsWhenUpdateEventHasNullValues() throws JsonProcessingException {
+  void shouldClearFieldsWhenUpdateEventHasNullValues() {
     UUID id = UUID.randomUUID();
     insertAccount(new UserAccount(id, SUB, EMAIL, TRAINEE_ID, FORENAME, SURNAME, null));
 
@@ -210,7 +209,7 @@ class AccountEventListenerIntegrationTest {
   }
 
   @Test
-  void shouldBeIdempotentWhenSameUpdateEventReceivedTwice() throws JsonProcessingException {
+  void shouldBeIdempotentWhenSameUpdateEventReceivedTwice() {
     UUID id = UUID.randomUUID();
     String eventJson = fullEventJson(id);
 
@@ -242,7 +241,7 @@ class AccountEventListenerIntegrationTest {
   }
 
   @Test
-  void shouldDeleteAccountWhenDeleteEvent() throws JsonProcessingException {
+  void shouldDeleteAccountWhenDeleteEvent() {
     UUID id = UUID.randomUUID();
     insertAccount(new UserAccount(id, SUB, EMAIL, TRAINEE_ID, FORENAME, SURNAME, null));
     UUID otherId = UUID.randomUUID();
@@ -265,7 +264,7 @@ class AccountEventListenerIntegrationTest {
   }
 
   @Test
-  void shouldNotFailWhenDeleteEventForMissingAccount() throws JsonProcessingException {
+  void shouldNotFailWhenDeleteEventForMissingAccount() {
     UUID id = UUID.randomUUID();
 
     // A failing DELETE would block the FIFO message group, delaying the following UPDATE.
@@ -280,7 +279,7 @@ class AccountEventListenerIntegrationTest {
   }
 
   @Test
-  void shouldIgnoreEventWhenEventTypeUnexpected() throws JsonProcessingException {
+  void shouldIgnoreEventWhenEventTypeUnexpected() {
     UUID id = UUID.randomUUID();
     final UserAccount existing = insertAccount(new UserAccount(id, "old-sub", "old@example.com",
         "1", "Old", "Name", null));
@@ -332,8 +331,7 @@ class AccountEventListenerIntegrationTest {
    * @param eventType The event type attribute.
    * @param eventJson The event body.
    */
-  private void sendEvent(UUID groupId, String eventType, String eventJson)
-      throws JsonProcessingException {
+  private void sendEvent(UUID groupId, String eventType, String eventJson) {
     JsonNode payload = JsonMapper.builder().build().readTree(eventJson);
 
     sqsTemplate.send(to -> to
@@ -358,12 +356,3 @@ class AccountEventListenerIntegrationTest {
         .until(() -> mongoTemplate.findById(id, UserAccount.class), notNullValue());
   }
 }
-
-
-
-
-
-
-
-
-

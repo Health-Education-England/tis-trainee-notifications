@@ -177,7 +177,6 @@ public class NotificationService {
    * @return The result map with status details if successful.
    */
   public Map<String, String> executeNow(String jobKey, Map<String, Object> jobDetails) {
-    Map<String, String> result = new HashMap<>();
     NotificationSummary notificationSummary = NotificationSummary.builder().build();
 
     // get job details according to notification type
@@ -223,6 +222,8 @@ public class NotificationService {
           jobKey, jobDetails.get(TIS_ID_FIELD), notificationSummary.jobName(),
           notificationSummary.startDate(), userAccountDetails.email());
     }
+
+    Map<String, String> result = new HashMap<>();
 
     if (notificationSummary.tisReferenceInfo() != null) {
       if (userAccountDetails != null) {

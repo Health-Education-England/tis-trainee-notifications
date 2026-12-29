@@ -21,17 +21,18 @@
 
 package uk.nhs.tis.trainee.notifications.mapper;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.SerializationFeature;
-import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import java.util.List;
 import java.util.Map;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingConstants.ComponentModel;
 import org.mapstruct.ReportingPolicy;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.cfg.DateTimeFeature;
+import tools.jackson.databind.json.JsonMapper;
 import uk.nhs.tis.trainee.notifications.dto.CojPublishedEvent.ConditionsOfJoining;
 import uk.nhs.tis.trainee.notifications.model.Curriculum;
 import uk.nhs.tis.trainee.notifications.model.ProgrammeMembership;
@@ -59,12 +60,13 @@ public interface ProgrammeMembershipMapper {
    *
    * @param curriculumString The serialized curricula.
    * @return The list of Curriculum records.
-   * @throws JsonProcessingException if curricula are malformed.
+   * @throws JacksonException if curricula are malformed.
    */
-  default List<Curriculum> toCurricula(String curriculumString) throws JsonProcessingException {
-    ObjectMapper objectMapper = new ObjectMapper()
-        .registerModule(new JavaTimeModule())
-        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+  default List<Curriculum> toCurricula(String curriculumString) {
+    ObjectMapper objectMapper = JsonMapper.builder()
+        .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
+        .disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
+        .build();
     return objectMapper.readValue(curriculumString,
         new TypeReference<>() {
         });
@@ -75,13 +77,12 @@ public interface ProgrammeMembershipMapper {
    *
    * @param cojString The serialized Conditions of Joining.
    * @return The Conditions of Joining record.
-   * @throws JsonProcessingException if the CoJ is malformed.
+   * @throws JacksonException if the CoJ is malformed.
    */
-  default ConditionsOfJoining toConditionsOfJoining(String cojString)
-      throws JsonProcessingException {
-    ObjectMapper objectMapper = new ObjectMapper()
-        .registerModule(new JavaTimeModule())
-        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+  default ConditionsOfJoining toConditionsOfJoining(String cojString) {
+    ObjectMapper objectMapper = JsonMapper.builder()
+        .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
+        .build();
     return objectMapper.readValue(cojString,
         new TypeReference<>() {
         });
@@ -92,13 +93,12 @@ public interface ProgrammeMembershipMapper {
    *
    * @param roString The serialized Responsible Officer.
    * @return The Responsible Officer record.
-   * @throws JsonProcessingException if the RO is malformed.
+   * @throws JacksonException if the RO is malformed.
    */
-  default ResponsibleOfficer toResponsibleOfficer(String roString)
-      throws JsonProcessingException {
-    ObjectMapper objectMapper = new ObjectMapper()
-        .registerModule(new JavaTimeModule())
-        .disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
+  default ResponsibleOfficer toResponsibleOfficer(String roString) {
+    ObjectMapper objectMapper = JsonMapper.builder()
+        .disable(DateTimeFeature.WRITE_DATES_AS_TIMESTAMPS)
+        .build();
     return objectMapper.readValue(roString,
         new TypeReference<>() {
         });

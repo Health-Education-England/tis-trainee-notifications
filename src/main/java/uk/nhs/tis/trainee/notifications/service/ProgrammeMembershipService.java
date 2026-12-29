@@ -174,14 +174,14 @@ public class ProgrammeMembershipService {
    */
   private Map<NotificationType, History> getLatestNotificationsSent(String traineeId,
       String programmeMembershipId) {
-    EnumMap<NotificationType, History> notifications = new EnumMap<>(NotificationType.class);
-    List<History> correspondence = historyService.findAllHistoryForTrainee(traineeId);
-
     Set<NotificationType> notificationTypes = new HashSet<>(
         NotificationType.getProgrammeUpdateNotificationTypes());
     notificationTypes.addAll(NotificationType.getProgrammePogNotificationTypes());
     notificationTypes.addAll(NotificationType.getProgrammeInAppNotificationTypes());
     notificationTypes.addAll(NotificationType.getProgrammeInAppFoundationNotificationTypes());
+
+    List<History> correspondence = historyService.findAllHistoryForTrainee(traineeId);
+    EnumMap<NotificationType, History> notifications = new EnumMap<>(NotificationType.class);
 
     for (NotificationType milestone : notificationTypes) {
       Optional<History> sentItem = correspondence.stream()

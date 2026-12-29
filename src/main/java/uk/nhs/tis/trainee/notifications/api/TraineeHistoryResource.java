@@ -25,7 +25,6 @@ import static uk.nhs.tis.trainee.notifications.model.NotificationStatus.ARCHIVED
 import static uk.nhs.tis.trainee.notifications.model.NotificationStatus.READ;
 import static uk.nhs.tis.trainee.notifications.model.NotificationStatus.UNREAD;
 
-import java.io.IOException;
 import java.util.Map;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
@@ -44,6 +43,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import tools.jackson.core.JacksonException;
 import uk.nhs.tis.trainee.notifications.api.util.AuthTokenUtil;
 import uk.nhs.tis.trainee.notifications.dto.HistoryDto;
 import uk.nhs.tis.trainee.notifications.dto.HistoryMessageDto;
@@ -206,7 +206,7 @@ public class TraineeHistoryResource {
       if (traineeId == null) {
         log.warn("The trainee ID was not found in the token.");
       }
-    } catch (IOException e) {
+    } catch (JacksonException e) {
       log.warn("Unable to read the trainee ID from the token.", e);
     }
 

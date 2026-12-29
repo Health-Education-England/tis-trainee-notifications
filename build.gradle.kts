@@ -10,7 +10,7 @@ plugins {
 }
 
 group = "uk.nhs.tis.trainee"
-version = "3.17.2"
+version = "3.17.3"
 
 configurations {
   compileOnly {
@@ -36,7 +36,8 @@ dependencies {
   implementation("org.springframework.boot:spring-boot-starter-data-redis")
   implementation("org.springframework.boot:spring-boot-starter-mail")
   implementation("org.springframework.boot:spring-boot-starter-thymeleaf")
-  implementation("org.springframework.boot:spring-boot-starter-web")
+  implementation("org.springframework.boot:spring-boot-starter-restclient")
+  implementation("org.springframework.boot:spring-boot-starter-webmvc")
 
   implementation(libs.bundles.shedlock.mongo)
 
@@ -63,13 +64,14 @@ dependencies {
   implementation(libs.bundles.sentry)
 
   testImplementation("org.springframework.boot:spring-boot-starter-test")
+  testImplementation("org.springframework.boot:spring-boot-starter-webmvc-test")
   testImplementation("org.springframework.cloud:spring-cloud-starter-bootstrap")
   testImplementation("com.playtika.testcontainers:embedded-redis:3.1.17")
 
   testImplementation("org.springframework.boot:spring-boot-testcontainers")
-  testImplementation("org.testcontainers:junit-jupiter")
-  testImplementation("org.testcontainers:localstack")
-  testImplementation("org.testcontainers:mongodb")
+  testImplementation("org.testcontainers:testcontainers-junit-jupiter")
+  testImplementation("org.testcontainers:testcontainers-localstack")
+  testImplementation("org.testcontainers:testcontainers-mongodb")
   testImplementation("org.awaitility:awaitility")
   testImplementation(libs.flamingock.springboot.test.support)
 

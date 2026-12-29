@@ -26,11 +26,10 @@ import static org.hamcrest.CoreMatchers.notNullValue;
 import static org.hamcrest.CoreMatchers.nullValue;
 import static org.hamcrest.MatcherAssert.assertThat;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import tools.jackson.databind.json.JsonMapper;
 import uk.nhs.tis.trainee.notifications.dto.LtftUpdateEvent.LtftAssignmentDto;
 import uk.nhs.tis.trainee.notifications.dto.LtftUpdateEvent.LtftStatusAssignedDto;
 
@@ -44,7 +43,7 @@ class LtftUpdateEventTest {
   private final JsonMapper mapper = JsonMapper.builder().findAndAddModules().build();
 
   @Test
-  void shouldUnpackCurrentAssignees() throws JsonProcessingException {
+  void shouldUnpackCurrentAssignees() {
     String json = """
         {
           "status": {
@@ -78,8 +77,7 @@ class LtftUpdateEventTest {
       ", \"history\": [{\"state\": \"SUBMITTED\"}]",
       ", \"history\": [null, {\"state\": \"SUBMITTED\"}]"
   })
-  void shouldNotSetPreviousAssignmentWhenNoPreviousHistory(String history)
-      throws JsonProcessingException {
+  void shouldNotSetPreviousAssignmentWhenNoPreviousHistory(String history) {
     String json = """
         {
           "status": {
@@ -98,7 +96,7 @@ class LtftUpdateEventTest {
   }
 
   @Test
-  void shouldSetPreviousAssignmentFromPenultimateHistoryEntry() throws JsonProcessingException {
+  void shouldSetPreviousAssignmentFromPenultimateHistoryEntry() {
     String oldAdmin = """
         {"name": "Old Admin", "email": "old-admin@example.com", "role": "ADMIN"}""";
     String oldReviewer = """
@@ -151,8 +149,7 @@ class LtftUpdateEventTest {
   }
 
   @Test
-  void shouldSetEmptyPreviousAssignmentWhenPreviousEntryHasNoAssignees()
-      throws JsonProcessingException {
+  void shouldSetEmptyPreviousAssignmentWhenPreviousEntryHasNoAssignees() {
     String json = """
         {
           "status": {

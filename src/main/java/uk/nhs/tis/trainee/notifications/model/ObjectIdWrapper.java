@@ -21,9 +21,9 @@
 
 package uk.nhs.tis.trainee.notifications.model;
 
-import com.fasterxml.jackson.databind.annotation.JsonSerialize;
-import com.fasterxml.jackson.databind.ser.std.ToStringSerializer;
 import org.bson.types.ObjectId;
+import tools.jackson.databind.annotation.JsonSerialize;
+import tools.jackson.databind.ser.std.ToStringSerializer;
 
 /**
  * A wrapper for {@link ObjectId} to allow easier querying and serialization.
